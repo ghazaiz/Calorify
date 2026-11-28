@@ -60,8 +60,7 @@ Calorify/
 │   │   └── service.py          # Meal operations and validation
 │   ├── reports/
 │   │   ├── routes.py           # /reports blueprint: daily, weekly, dashboard
-│   │   ├── service.py          # Daily and weekly aggregation
-│   │   └── charts.py           # Empty placeholder (charts are CSS-rendered)
+│   │   └── service.py          # Daily and weekly aggregation
 │   ├── templates/              # Jinja2 templates per module
 │   └── static/                 # style.css, script.js, favicon.svg
 ├── tests/                      # Pytest suite (see docs/testing.md)
@@ -112,7 +111,7 @@ Module interactions are deliberately thin:
 | Static | `app/static/` | CSS, JavaScript, favicon |
 | Core | `app/core/` | Config, shared extensions, custom exceptions, `wants_json()` helper |
 
-`core/exceptions.py` defines the application's exception hierarchy: `CalorifyError` (base), `EmailAlreadyRegisteredError` (raised by the registration service), `InvalidMealTypeError` (raised by the meal service), and `NutritionProviderError` with its subclass `ProviderNotConfiguredError` (raised by USDA when its API key is missing). Services raise these instead of returning `None` sentinels, and routes catch them to produce the corresponding error responses. `reports/charts.py` remains an empty placeholder; all charts are rendered with CSS/Jinja rather than generated server-side.
+`core/exceptions.py` defines the application's exception hierarchy: `CalorifyError` (base), `EmailAlreadyRegisteredError` (raised by the registration service), `InvalidMealTypeError` (raised by the meal service), and `NutritionProviderError` with its subclass `ProviderNotConfiguredError` (raised by USDA when its API key is missing). Services raise these instead of returning `None` sentinels, and routes catch them to produce the corresponding error responses. Jinja and CSS render the reports charts.
 
 ## 7. Request Flow
 
