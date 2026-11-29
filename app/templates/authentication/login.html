@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{# Login keeps the guest path visible for quick calorie checks. #}
 {% from "_icons.html" import icon with context %}
 
 {% block title %}Login | Calorify{% endblock %}
@@ -34,7 +35,7 @@
                     <input
                         type="email"
                         id="email"
-                        name="email" autocomplete="email" maxlength="120"
+                        name="email" autocomplete="email" maxlength="120" spellcheck="false"
                         class="form-control"
                         placeholder="Enter your email"
                         required
