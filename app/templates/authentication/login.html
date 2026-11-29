@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+<<<<<<< HEAD
 
 {% block title %}Login | Calorify{% endblock %}
 
@@ -8,6 +9,18 @@
     <div class="col-md-5">
 
         <div class="card p-4 mt-5">
+=======
+{% from "_icons.html" import icon with context %}
+
+{% block title %}Login | Calorify{% endblock %}
+{% block navigation %}{% endblock %}
+{% block main_class %}auth-page{% endblock %}
+
+{% block content %}
+
+<div class="auth-marketing"><a class="guest-brand" href="{{ url_for('authentication.login') }}"><span class="brand-fruit">{% include "_brand_mark.html" %}</span> Calorify</a><h1>Eat smart.<br>Track simply.</h1><p>Log meals, water and macros in one place — or just check what's on your plate.</p><div class="marketing-card" aria-hidden="true"><div class="marketing-ring-circle"><div><strong>460</strong><small>LEFT</small></div></div><div class="marketing-macros"><div><span>Protein</span><div class="macro-bar"><span class="protein" style="width: 58%"></span></div></div><div><span>Carbs</span><div class="macro-bar"><span class="carbs" style="width: 66%"></span></div></div><div><span>Fat</span><div class="macro-bar"><span class="fat" style="width: 48%"></span></div></div></div></div><footer>{{ icon('check') }} Free forever plan &nbsp;&nbsp; {{ icon('check') }} Light & dark themes &nbsp;&nbsp; {{ icon('check') }} No ads</footer></div><div class="auth-form-wrap">
+        <div class="auth-card">
+>>>>>>> 0398e0eedc4389c85cb317a38d64d291164df640
 
             <div class="text-center mb-4">
                 <h2>Welcome back!</h2>
@@ -16,6 +29,16 @@
                 </p>
             </div>
 
+<<<<<<< HEAD
+=======
+            {% if error %}
+            <div class="form-alert mb-3">{{ error }}</div>
+            {% endif %}
+            {% if success %}
+            <div class="form-success mb-3">{{ success }}</div>
+            {% endif %}
+
+>>>>>>> 0398e0eedc4389c85cb317a38d64d291164df640
             <form method="POST" action="/auth/login">
 
                 <div class="mb-3">
@@ -26,7 +49,11 @@
                     <input
                         type="email"
                         id="email"
+<<<<<<< HEAD
                         name="email"
+=======
+                        name="email" autocomplete="email" maxlength="120"
+>>>>>>> 0398e0eedc4389c85cb317a38d64d291164df640
                         class="form-control"
                         placeholder="Enter your email"
                         required
@@ -38,6 +65,7 @@
                         Password
                     </label>
 
+<<<<<<< HEAD
                     <input
                         type="password"
                         id="password"
@@ -46,6 +74,14 @@
                         placeholder="Enter your password"
                         required
                     >
+=======
+                    <div class="input-group">
+                        <input type="password" id="password" name="password" autocomplete="current-password"
+                               class="form-control" placeholder="Enter your password" required>
+                        <button class="btn btn-outline-secondary" type="button" data-password-toggle
+                                aria-controls="password" aria-pressed="false">Show</button>
+                    </div>
+>>>>>>> 0398e0eedc4389c85cb317a38d64d291164df640
                 </div>
 
                 <button
@@ -62,8 +98,15 @@
                     Create one
                 </a>
             </p>
+<<<<<<< HEAD
 
         </div>
+=======
+            <div class="guest-option">
+                <span>Only checking food calories?</span>
+                <a href="{{ url_for('nutrition.guest_search') }}">Continue as guest</a>
+            </div>
+>>>>>>> 0398e0eedc4389c85cb317a38d64d291164df640
 
     </div>
 </div>
