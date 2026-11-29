@@ -4,6 +4,16 @@ from app.authentication.service import register_user
 from app.meals.service import add_meal, get_user_meals
 
 
+def test_meal_route_rejects_missing_required_fields():
+    client = create_app().test_client()
+    account = {"username": "invalidmeal", "email": "invalidmeal@example.com", "password": "password123"}
+    client.post("/auth/register", data=account)
+    client.post("/auth/login", data=account)
+    response = client.post("/meals/", json={})
+
+    assert response.status_code == 400
+
+
 def test_add_and_get_meal():
     app = create_app()
 
