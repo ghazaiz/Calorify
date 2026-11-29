@@ -6,6 +6,7 @@ After=network.target
 User=calorify
 Group=calorify
 WorkingDirectory=/srv/calorify/slots/%i
+Environment=HOME=/srv/calorify
 Environment=APP_ENV=production
 EnvironmentFile=/etc/calorify/app.env
 ExecStart=/bin/sh -ec 'case "%i" in a) port=8001;; b) port=8002;; *) exit 2;; esac; exec .venv/bin/gunicorn --bind "127.0.0.1:$${port}" --workers 2 --access-logfile - --error-logfile - main:app'

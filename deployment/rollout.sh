@@ -92,6 +92,10 @@ case "${1:-}" in
         fi
         python3 -m venv "$release/.venv"
         "$release/.venv/bin/python" -m pip install -r "$release/requirements.txt"
+        # Releases are created by the deployment user with umask 077. Repair
+        # the service account's access after the complete release is built,
+        # including files created by virtualenv/pip.
+        setfacl -R -m u:calorify:rX "$release"
 
         if [[ -f $database ]]; then
             python3 "$ops/database_backup.py" snapshot "$database" \

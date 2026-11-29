@@ -24,6 +24,10 @@ RICE_RECORD = {
 }
 
 
+def test_normalize_query_returns_empty_for_blank_input():
+    assert normalize_query("   \t  ") == ""
+
+
 # ---------------------------------------------------------------------------
 # Matching / ranking
 # ---------------------------------------------------------------------------
