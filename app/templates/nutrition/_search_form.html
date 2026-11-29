@@ -1,4 +1,5 @@
 {% from "_icons.html" import icon with context %}
+{# Search fields preserve the provider basis for scaled results. #}
 <form method="GET" action="{{ url_for('nutrition.search') }}" class="food-search food-lookup">
     <label class="food-query">Food name
         <input name="food" value="{{ searched_food or '' }}" maxlength="200" placeholder="e.g. chicken biryani or a croissant" required>
