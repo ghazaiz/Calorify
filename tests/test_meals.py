@@ -89,7 +89,11 @@ def test_lookup_logged_meal_updates_dashboard_and_week_after_edit_and_delete(mon
     assert created.status_code == 201
     meal_id = created.get_json()["meal"]["meal_id"]
     assert client.get("/reports/daily").get_json()["calories"] == 390
-    assert b"Rice, cooked" in client.get("/reports/dashboard").data
+    dashboard = client.get("/reports/dashboard")
+    assert dashboard.status_code == 200
+    assert b"Rice, cooked" in dashboard.data
+    assert b'data-meal-modal' in dashboard.data
+    assert b'data-meal-form' in dashboard.data
 
     updated = {
         **payload, "quantity": 1,
