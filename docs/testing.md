@@ -7,6 +7,13 @@ python -m pytest
 node --check app/static/js/script.js
 ```
 
+On Windows, use a project-local temporary directory if pytest cannot remove
+its global temporary folder:
+
+```powershell
+python -m pytest -q --basetemp .pytest_tmp
+```
+
 Pytest gives each test its own temporary SQLite database. The main suite
 uses provider response fixtures and tests registration, login, profiles,
 food matching, nutrient parsing, portions, fallback failures, meal logging,
@@ -28,6 +35,10 @@ Run the HTTP exercise against an isolated test instance with
 and deletes it at the end. Use `--health-only` for a read-only readiness check.
 See [operations](operations.md) for the release gates and the [evidence guide](submission_evidence.md)
 for artifacts to collect.
+
+The release workflow builds and verifies the same versioned archive in staging.
+Production deployment and GitHub release publication run only for a validated
+`vMAJOR.MINOR.PATCH` tag pushed from the approved `main` commit.
 
 ## Live provider tests
 
