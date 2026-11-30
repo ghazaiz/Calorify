@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-<<<<<<< HEAD
+{# Registration starts a new personal nutrition workspace. #}
 
 {% block title %}Register | Calorify{% endblock %}
 
@@ -9,7 +9,6 @@
     <div class="col-md-5">
 
         <div class="card p-4 mt-5">
-=======
 {% from "_icons.html" import icon with context %}
 
 {% block title %}Register | Calorify{% endblock %}
@@ -20,7 +19,6 @@
 
 <div class="auth-marketing"><a class="guest-brand" href="{{ url_for('authentication.login') }}"><span class="brand-fruit">{% include "_brand_mark.html" %}</span> Calorify</a><h1>Eat smart.<br>Track simply.</h1><p>Log meals, water and macros in one place — or just check what's on your plate.</p><div class="marketing-card" aria-hidden="true"><div class="marketing-ring-circle"><div><strong>460</strong><small>LEFT</small></div></div><div class="marketing-macros"><div><span>Protein</span><div class="macro-bar"><span class="protein" style="width: 58%"></span></div></div><div><span>Carbs</span><div class="macro-bar"><span class="carbs" style="width: 66%"></span></div></div><div><span>Fat</span><div class="macro-bar"><span class="fat" style="width: 48%"></span></div></div></div></div><footer>{{ icon('check') }} Free forever plan &nbsp;&nbsp; {{ icon('check') }} Light & dark themes &nbsp;&nbsp; {{ icon('check') }} No ads</footer></div><div class="auth-form-wrap">
         <div class="auth-card">
->>>>>>> 0398e0eedc4389c85cb317a38d64d291164df640
 
             <div class="text-center mb-4">
                 <h2>Create your account</h2>
@@ -48,11 +46,7 @@
                     <input
                         type="text"
                         id="username"
-<<<<<<< HEAD
                         name="username"
-=======
-                        name="username" autocomplete="username" maxlength="100"
->>>>>>> 0398e0eedc4389c85cb317a38d64d291164df640
                         class="form-control"
                         placeholder="Enter your username"
                         required
@@ -71,11 +65,7 @@
                     <input
                         type="email"
                         id="email"
-<<<<<<< HEAD
                         name="email"
-=======
-                        name="email" autocomplete="email" maxlength="120"
->>>>>>> 0398e0eedc4389c85cb317a38d64d291164df640
                         class="form-control"
                         placeholder="Enter your email"
                         required
@@ -96,11 +86,7 @@
                         <input
                             type="password"
                             id="password"
-<<<<<<< HEAD
                             name="password"
-=======
-                            name="password" autocomplete="new-password"
->>>>>>> 0398e0eedc4389c85cb317a38d64d291164df640
                             class="form-control"
                             placeholder="At least 8 characters"
                             minlength="8"
@@ -109,11 +95,7 @@
 
                         <button
                             type="button"
-<<<<<<< HEAD
                             id="passwordToggle"
-=======
-                            data-password-toggle aria-controls="password" aria-pressed="false"
->>>>>>> 0398e0eedc4389c85cb317a38d64d291164df640
                             class="btn btn-outline-secondary">
                             Show
                         </button>
@@ -146,20 +128,12 @@
 
             </p>
 
-<<<<<<< HEAD
         </div>
-=======
-            <div class="guest-option">
-                <span>Just want to check a food?</span>
-                <a href="/nutrition/guest">Continue as guest</a>
-            </div>
->>>>>>> 0398e0eedc4389c85cb317a38d64d291164df640
 
     </div>
 </div>
 
 
-<<<<<<< HEAD
 <script>
 
 const passwordInput = document.getElementById("password");
@@ -182,8 +156,5 @@ passwordToggle.addEventListener("click", function () {
 });
 
 </script>
-=======
-
->>>>>>> 0398e0eedc4389c85cb317a38d64d291164df640
 
 {% endblock %}

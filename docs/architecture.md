@@ -4,6 +4,7 @@
 
 Calorify is a modular Flask application. Functionality is divided into five functional modules — **Authentication**, **Profile**, **Nutrition**, **Meals** and **Reports** — each implemented as its own Python package with a Flask blueprint. A shared `core` package provides configuration, extensions and helpers.
 
+
 The codebase follows:
 
 * Modular programming — one package per functional module.
