@@ -4,6 +4,16 @@ from app.authentication.service import register_user
 from app.meals.service import add_meal, get_user_meals
 
 
+def test_meal_route_rejects_missing_required_fields():
+    client = create_app().test_client()
+    account = {"username": "invalidmeal", "email": "invalidmeal@example.com", "password": "password123"}
+    client.post("/auth/register", data=account)
+    client.post("/auth/login", data=account)
+    response = client.post("/meals/", json={})
+
+    assert response.status_code == 400
+
+
 def test_add_and_get_meal():
     app = create_app()
 
@@ -89,7 +99,11 @@ def test_lookup_logged_meal_updates_dashboard_and_week_after_edit_and_delete(mon
     assert created.status_code == 201
     meal_id = created.get_json()["meal"]["meal_id"]
     assert client.get("/reports/daily").get_json()["calories"] == 390
-    assert b"Rice, cooked" in client.get("/reports/dashboard").data
+    dashboard = client.get("/reports/dashboard")
+    assert dashboard.status_code == 200
+    assert b"Rice, cooked" in dashboard.data
+    assert b'data-meal-modal' in dashboard.data
+    assert b'data-meal-form' in dashboard.data
 
     updated = {
         **payload, "quantity": 1,
