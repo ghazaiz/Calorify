@@ -1,4 +1,6 @@
-﻿# Calorify project plan
+# Calorify project plan
+
+The completed increments below describe the current 1.4.0 application baseline.
 
 ## Development model
 

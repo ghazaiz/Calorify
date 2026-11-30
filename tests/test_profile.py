@@ -18,6 +18,10 @@ def test_calculate_bmi():
     assert bmi == 24.22
 
 
+def test_bmi_category_handles_underweight_boundary():
+    assert bmi_category(18.4) == "Underweight"
+
+
 def test_calculate_macro_targets():
     protein, carbs, fats = calculate_macro_targets(2400)
 

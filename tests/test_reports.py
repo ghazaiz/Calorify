@@ -20,6 +20,16 @@ def test_daily_report_empty():
         assert report["meal_count"] == 0
 
 
+def test_weekly_report_empty_days_have_zero_meals():
+    app = create_app()
+
+    with app.app_context():
+        db.create_all()
+        report = get_weekly_report(999999, date.today())
+
+        assert all(day["calories"] == 0 for day in report)
+
+
 def test_weekly_report_returns_seven_days():
     app = create_app()
 
