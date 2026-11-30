@@ -76,6 +76,10 @@ case "${1:-}" in
     deploy)
         archive=$(realpath "${2:?Supply a verified release ZIP}")
         work=$(mktemp -d "$root/releases/.incoming.XXXXXX")
+        # rollout.sh runs with umask 077. Grant the service account access to
+        # staged content and make that access inherit into extracted files.
+        setfacl -m u:calorify:rx,m::rwx "$work"
+        setfacl -d -m u:calorify:rx,m::rwx "$work"
         read -r version commit < <(python3 "$ops/release.py" unpack "$archive" "$work/source" --require-clean)
         release="$root/releases/$version-$commit"
         if [[ -e $release ]]; then
@@ -85,6 +89,9 @@ case "${1:-}" in
             cp "$archive.sha256" "$work/source/release.zip.sha256"
             mv "$work/source" "$release"
         fi
+        # Repair inherited ACLs when retrying a release created before this
+        # deployment host was ACL-hardened.
+        setfacl -R -m u:calorify:rx,m::rwx "$release"
         if [[ -n $active && $(readlink "$root/slots/$active") = "$release" ]]; then
             verify_version "$proxy" "$version"
             echo "Calorify $version ($commit) is already active."
@@ -92,10 +99,6 @@ case "${1:-}" in
         fi
         python3 -m venv "$release/.venv"
         "$release/.venv/bin/python" -m pip install -r "$release/requirements.txt"
-        # Releases are created by the deployment user with umask 077. Repair
-        # the service account's access after the complete release is built,
-        # including files created by virtualenv/pip.
-        setfacl -R -m u:calorify:rX "$release"
 
         if [[ -f $database ]]; then
             python3 "$ops/database_backup.py" snapshot "$database" \
