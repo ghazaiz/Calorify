@@ -23,6 +23,7 @@
 
         {% if request.args.get('meal_saved') == '1' %}<p class="meal-status" role="status">Meal saved.</p>{% endif %}
         {% if request.args.get('profile_saved') == '1' %}<p class="meal-status" role="status">Profile saved.</p>{% endif %}
+        {% if request.args.get('profile_warning') %}<p class="form-alert" role="alert">{{ request.args.get('profile_warning') }}</p>{% endif %}
         {% if not calorie_goal %}<p class="page-subtitle"><a href="{{ url_for('profile.profile') }}">Set up your profile</a> to see nutrition targets.</p>{% endif %}
         <div class="dashboard-grid">
             <article class="nutrition-card calorie-card">
