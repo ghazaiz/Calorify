@@ -25,9 +25,27 @@ def label_portions(size, label):
     if not size:
         return {}
     portions = {"serving": size}
-    pieces = re.match(r"^([0-9]+(?:\.[0-9]+)?)\s+pieces?\b", str(label or ""), re.I)
-    if pieces and float(pieces[1]) >= 1:
-        portions["piece"] = size / float(pieces[1])
+    text = str(label or "")
+    match = re.match(
+        r"^\s*([0-9]+(?:\.[0-9]+)?)\s*"
+        r"(pieces?|servings?|cups?|tablespoons?|tbsp|teaspoons?|tsp)\b",
+        text,
+        re.I,
+    )
+    if match and float(match[1]) >= 1:
+        count = float(match[1])
+        unit = match[2].lower()
+        if unit.startswith("piece"):
+            unit = "piece"
+        elif unit.startswith("serv"):
+            unit = "serving"
+        elif unit.startswith("cup"):
+            unit = "cup"
+        elif unit.startswith("table") or unit == "tbsp":
+            unit = "tbsp"
+        else:
+            unit = "tsp"
+        portions[unit] = size / count
     return portions
 
 

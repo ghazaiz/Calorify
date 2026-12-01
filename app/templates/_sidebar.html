@@ -8,8 +8,8 @@
         {% for endpoint, name, label in [
             ('reports.dashboard', 'home', 'Today'),
             ('reports.weekly_report', 'chart', 'Weekly Report'),
-            ('meals.get_meals', 'journal', 'My Meals'),
-            ('nutrition.search', 'search', 'Calorie Check'),
+            ('meals.get_meals', 'journal', 'Meals Added'),
+            ('nutrition.search', 'search', 'Search Calories'),
             ('profile.profile', 'user', 'Profile')
         ] %}
         <a href="{{ url_for(endpoint) }}"{% if request.endpoint == endpoint %} class="active" aria-current="page"{% endif %}>

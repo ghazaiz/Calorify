@@ -1,6 +1,7 @@
-from datetime import date, datetime
+from datetime import datetime
 
 from app.core.extensions import db
+from app.core.time import today_local
 
 
 class Meal(db.Model):
@@ -26,5 +27,5 @@ class Meal(db.Model):
     carbohydrates = db.Column(db.Float, nullable=False)
     fats = db.Column(db.Float, nullable=False)
 
-    date = db.Column(db.Date, default=date.today, nullable=False)
+    date = db.Column(db.Date, default=today_local, nullable=False)
     created_at = db.Column(db.DateTime, default=datetime.utcnow, nullable=False)

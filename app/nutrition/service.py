@@ -3,9 +3,10 @@ import logging
 from app.core.exceptions import NutritionProviderError, ProviderNotConfiguredError
 from app.nutrition.meal_query import FOOD_ALIASES
 from app.nutrition.matching import normalize_query
-from app.nutrition.portions import MAX_QUANTITY, NUTRIENTS, scale_food
+from app.nutrition.portions import MAX_QUANTITY, NUTRIENTS, number, scale_food
 from app.nutrition.providers.open_food_facts import search_food as search_off_food
 from app.nutrition.providers.usda import search_food as search_usda_food
+from app.nutrition.providers.gemini import search_food as search_gemini_food
 
 
 logger = logging.getLogger(__name__)
@@ -60,12 +61,96 @@ BIRYANI_REFERENCES = {
     },
 }
 
+# Small, clearly labelled offline references keep common searches usable when
+# internet access is temporarily unavailable. Live providers always run first.
+OFFLINE_REFERENCES = {
+    "egg": {
+        "name": "Egg, whole, cooked", "serving_size": 100, "calories": 155,
+        "protein": 12.6, "carbohydrates": 1.1, "fats": 10.6,
+        "fiber": 0, "sugars": 1.1, "sodium_mg": 124,
+        "source_name": "USDA cooked whole egg reference",
+        "source_url": "https://fdc.nal.usda.gov/food-details/173424/nutrients",
+    },
+    "boiled egg": {
+        "name": "Boiled egg", "serving_size": 100, "calories": 155,
+        "protein": 12.6, "carbohydrates": 1.1, "fats": 10.6,
+        "fiber": 0, "sugars": 1.1, "sodium_mg": 124,
+        "source_name": "USDA hard-boiled egg reference",
+        "source_url": "https://fdc.nal.usda.gov/food-details/173424/nutrients",
+    },
+    "boiled rice": {
+        "name": "Boiled white rice", "serving_size": 100, "calories": 130,
+        "protein": 2.7, "carbohydrates": 28.2, "fats": 0.3,
+        "fiber": 0.4, "sugars": 0.1, "sodium_mg": 1,
+        "source_name": "USDA cooked white rice reference",
+        "source_url": "https://fdc.nal.usda.gov/food-details/169756/nutrients",
+    },
+    "cooked rice": {
+        "name": "Cooked white rice", "serving_size": 100, "calories": 130,
+        "protein": 2.7, "carbohydrates": 28.2, "fats": 0.3,
+        "fiber": 0.4, "sugars": 0.1, "sodium_mg": 1,
+        "source_name": "USDA cooked white rice reference",
+        "source_url": "https://fdc.nal.usda.gov/food-details/169756/nutrients",
+    },
+    "chicken breast": BIRYANI_REFERENCES["cooked chicken breast"],
+    "chicken karahi": {
+        "name": "Chicken karahi", "serving_size": 100, "calories": 190,
+        "protein": 15, "carbohydrates": 5, "fats": 12,
+        "fiber": 1, "sugars": 2, "sodium_mg": 280,
+        "source_name": "Estimated Pakistani-style chicken karahi reference",
+    },
+    "chapati": {
+        "name": "Chapati (roti)", "serving_size": 100, "calories": 297,
+        "protein": 11, "carbohydrates": 55, "fats": 4.5,
+        "fiber": 10, "sugars": 2, "sodium_mg": 400,
+        "source_name": "Estimated plain chapati reference",
+    },
+    "naan": {
+        "name": "Plain naan", "serving_size": 100, "calories": 262,
+        "protein": 8.7, "carbohydrates": 45, "fats": 5.1,
+        "fiber": 2, "sugars": 3, "sodium_mg": 400,
+        "source_name": "Estimated plain naan reference",
+    },
+    "paratha": {
+        "name": "Plain paratha", "serving_size": 100, "calories": 326,
+        "protein": 7.5, "carbohydrates": 42, "fats": 13.5,
+        "fiber": 3, "sugars": 1, "sodium_mg": 350,
+        "source_name": "Estimated plain paratha reference",
+    },
+    "cooked lentils": {
+        "name": "Cooked lentils (daal)", "serving_size": 100, "calories": 116,
+        "protein": 9, "carbohydrates": 20, "fats": 0.4,
+        "fiber": 7.9, "sugars": 1.8, "sodium_mg": 2,
+        "source_name": "USDA cooked lentils reference",
+        "source_url": "https://fdc.nal.usda.gov/food-details/175238/nutrients",
+    },
+    "seekh kebab": {
+        "name": "Seekh kebab", "serving_size": 100, "calories": 270,
+        "protein": 18, "carbohydrates": 7, "fats": 19,
+        "fiber": 1, "sugars": 1, "sodium_mg": 500,
+        "source_name": "Estimated seekh kebab reference",
+    },
+    "omelette": {
+        "name": "Plain omelette", "serving_size": 100, "calories": 154,
+        "protein": 10, "carbohydrates": 1.5, "fats": 12,
+        "fiber": 0, "sugars": 1, "sodium_mg": 350,
+        "source_name": "Estimated plain omelette reference",
+    },
+    "chai": {
+        "name": "Chai with milk", "serving_size": 100, "calories": 50,
+        "protein": 2, "carbohydrates": 5, "fats": 2,
+        "fiber": 0, "sugars": 4, "sodium_mg": 30,
+        "source_name": "Estimated milk chai reference",
+    },
+}
+
 
 def _reference_result(record, quantity, unit):
     reference = {"serving_unit": "g", **record}
     selected = scale_food(reference, quantity if quantity is not None else record["serving_size"], unit or "g")
     return {
-        "source": "reference", "reference": reference,
+        "source": "reference", "source_name": record.get("source_name", "Reference estimate"),
+        "reference": reference,
         "food": selected or scale_food(reference, record["serving_size"], "g"),
         "portion_unavailable": selected is None, "estimate": True,
     }
@@ -83,9 +168,14 @@ def search_food(food_name, quantity=None, meat_weight_grams=None, *, unit=None):
     food_name = FOOD_ALIASES.get(food_name.lower(), food_name)
 
     best = None
+    estimate_result = None
     provider_responded = False
     provider_failed = False
-    for source, lookup in (("usda", search_usda_food), ("open_food_facts", search_off_food)):
+    for source, lookup in (
+        ("gemini", search_gemini_food),
+        ("usda", search_usda_food),
+        ("open_food_facts", search_off_food),
+    ):
         try:
             food = lookup(food_name)
         except ProviderNotConfiguredError:
@@ -95,9 +185,20 @@ def search_food(food_name, quantity=None, meat_weight_grams=None, *, unit=None):
             logger.warning("%s lookup failed (%s)", source, type(error).__name__)
             continue
 
-        provider_responded = True
         if food is None:
+            provider_responded = True
             continue
+        if (
+            not isinstance(food, dict)
+            or not isinstance(food.get("name"), str)
+            or number(food.get("serving_size")) is None
+            or food.get("serving_unit") not in {"g", "ml"}
+            or not isinstance(food.get("portions", {}), dict)
+        ):
+            provider_failed = True
+            logger.warning("%s returned invalid nutrition data", source)
+            continue
+        provider_responded = True
 
         basis_unit = food["serving_unit"]
         amount = quantity if quantity is not None else food["serving_size"]
@@ -106,18 +207,36 @@ def search_food(food_name, quantity=None, meat_weight_grams=None, *, unit=None):
         fallback = scale_food(food, food["serving_size"], basis_unit)
         result = {
             "source": source,
+            "source_name": food.get("source_name") or {
+                "gemini": "Google Gemini estimate",
+                "usda": "USDA FoodData Central",
+                "open_food_facts": "Open Food Facts",
+            }.get(source, source),
             "food": selected or fallback,
             "reference": food,
             "portion_unavailable": selected is None,
-            "estimate": True,
+            "estimate": source == "gemini",
         }
         if selected and selected["complete"]:
+            # Gemini is useful for dishes that databases do not cover, but a
+            # complete verified database record wins when one is available.
+            if source == "gemini":
+                estimate_result = result
+                continue
             return result
         if best is None or (best["portion_unavailable"] and selected is not None):
             best = result
+    if estimate_result is not None and (
+        best is None
+        or best["portion_unavailable"]
+        or not best["food"].get("complete")
+    ):
+        return estimate_result
     if best is None and food_name.lower() in {"biryani", "chicken biryani", "vegetable biryani"}:
         record = BIRYANI_REFERENCES["chicken biryani" if food_name.lower() == "chicken biryani" else "vegetable biryani"]
         return _reference_result(record, quantity, unit)
+    if best is None and provider_failed and food_name.lower() in OFFLINE_REFERENCES:
+        return _reference_result(OFFLINE_REFERENCES[food_name.lower()], quantity, unit)
     if provider_failed and not provider_responded:
         raise NutritionProviderError("Nutrition databases are unavailable")
     return best
@@ -129,7 +248,7 @@ def label_result(name, label_grams, serving_grams, nutrients):
         "source_name": "Nutrition label you entered", **nutrients,
     }
     return {
-        "source": "user_label", "reference": reference,
+        "source": "user_label", "source_name": "Nutrition label you entered", "reference": reference,
         "food": scale_food(reference, serving_grams, "g"),
         "portion_unavailable": False,
     }
@@ -164,7 +283,9 @@ def search_meal(items, *, name=None, yield_grams=None, serving_grams=None):
         },
     }
     return {
-        "source": "recipe" if yield_grams is not None else "meal", "reference": reference,
+        "source": "recipe" if yield_grams is not None else "meal",
+        "source_name": "Recipe portion" if yield_grams is not None else "Ingredient totals",
+        "reference": reference,
         "food": scale_food(
             reference, serving_grams if yield_grams is not None else size, reference["serving_unit"],
         ),

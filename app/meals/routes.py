@@ -13,6 +13,7 @@ from app.meals.service import (
     update_meal,
     delete_meal
 )
+from app.core.time import today_local
 
 
 meals_bp = Blueprint(
@@ -82,7 +83,7 @@ def get_meals():
     meals = get_user_meals(current_user.user_id)
 
     if not wants_json():
-        today = date.today()
+        today = today_local()
         meals_view = []
 
         for meal in meals:

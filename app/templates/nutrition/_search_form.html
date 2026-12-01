@@ -10,7 +10,7 @@
     </label>
     <label>Unit
         <select name="unit">
-        {% for value, label in [('g', 'Grams'), ('ml', 'Milliliters'), ('serving', 'Servings'), ('piece', 'Pieces')] %}
+        {% for value, label in [('g', 'Grams'), ('ml', 'Milliliters'), ('serving', 'Servings'), ('piece', 'Pieces'), ('cup', 'Cups'), ('tbsp', 'Tablespoons'), ('tsp', 'Teaspoons')] %}
             <option value="{{ value }}" {% if request.args.get('unit', 'g') == value %}selected{% endif %}>{{ label }}</option>
         {% endfor %}
         </select>

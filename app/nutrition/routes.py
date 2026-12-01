@@ -10,15 +10,60 @@ from app.nutrition.portions import CORE_NUTRIENTS, MAX_QUANTITY, MIN_QUANTITY, n
 from app.nutrition.service import label_result, search_food, search_meal
 from app.profile.models import Profile
 from app.reports.service import get_daily_report
+from app.core.time import today_local
 
 
 nutrition_bp = Blueprint("nutrition", __name__, url_prefix="/nutrition")
 
 # Embedded quantities otherwise look like food-name tokens to providers.
 EMBEDDED_AMOUNT = re.compile(
-    r"^\d+(?:\.\d+)?\s+|\b\d+(?:\.\d+)?\s*(?:g|kg|grams?|ml|cups?|oz|pieces?|servings?)\b",
+    r"(?<![\w.])(?P<amount>\d+(?:\.\d+)?)\s*"
+    r"(?P<unit>kilograms?|kg|grams?|g|milliliters?|ml|cups?|"
+    r"ounces?|oz|pieces?|servings?)\b",
     re.I,
 )
+COUNTED_FOOD = re.compile(
+    r"(?<![\w.])(?P<amount>\d+(?:\.\d+)?)\s+"
+    r"(?P<food>rotis?|chapatis?|naans?|parathas?|eggs?)\b", re.I,
+)
+COUNTED_FOOD_NAMES = {
+    "roti": "roti", "rotis": "roti", "chapati": "chapati", "chapatis": "chapati",
+    "naan": "naan", "naans": "naan", "paratha": "paratha", "parathas": "paratha",
+    "egg": "egg", "eggs": "egg",
+}
+
+
+def _extract_embedded_amount(value):
+    match = EMBEDDED_AMOUNT.search(value)
+    if not match:
+        counted = COUNTED_FOOD.search(value)
+        if not counted:
+            return value, None, None
+        return (
+            COUNTED_FOOD_NAMES[counted.group("food").lower()],
+            float(counted.group("amount")),
+            "piece",
+        )
+    unit = match.group("unit").lower()
+    amount = float(match.group("amount"))
+    if unit.startswith(("kilo", "kg")):
+        amount *= 1000
+        unit = "g"
+    elif unit.startswith(("gram", "g")):
+        unit = "g"
+    elif unit.startswith(("mill", "ml")):
+        unit = "ml"
+    elif unit.startswith(("cup",)):
+        unit = "cup"
+    elif unit.startswith(("ounce", "oz")):
+        amount *= 28.349523125
+        unit = "g"
+    elif unit.startswith("piece"):
+        unit = "piece"
+    else:
+        unit = "serving"
+    name = f"{value[:match.start()]} {value[match.end():]}"
+    return re.sub(r"\s+", " ", name).strip(" ,"), amount, unit
 
 
 def _page(**context):
@@ -26,7 +71,7 @@ def _page(**context):
         return render_template("nutrition/guest.html", **context)
     profile = Profile.query.filter_by(user_id=current_user.user_id).first()
     return render_template(
-        "nutrition/search.html", today=get_daily_report(current_user.user_id),
+        "nutrition/search.html", today=get_daily_report(current_user.user_id, today_local()),
         calorie_goal=profile.daily_calorie_target if profile else 0,
         **context,
     )
@@ -88,16 +133,25 @@ def search():
         return problem("Keep your meal description to 500 characters or fewer", 400)
     if len(food_name) > 200:
         return problem("Food names must be 200 characters or fewer", 400)
-    if not mode and EMBEDDED_AMOUNT.search(food_name):
-        return problem("Enter the food name and set its amount separately", 400)
+    embedded_amount = None
+    embedded_unit = None
+    if not mode and food_name:
+        food_name, embedded_amount, embedded_unit = _extract_embedded_amount(food_name)
+        if not food_name:
+            return problem("Please enter a food name", 400)
+        if embedded_amount is not None and (request.args.get("quantity") or request.args.get("servings")):
+            return problem("Set the amount either in the food name or in the amount field", 400)
 
     raw = request.args.get("quantity") or request.args.get("servings")
     unit = request.args.get("unit") or ("serving" if request.args.get("servings") else "g")
+    if embedded_amount is not None:
+        raw = str(embedded_amount)
+        unit = embedded_unit
     quantity = number(raw)
     if raw and (quantity is None or not MIN_QUANTITY <= quantity <= MAX_QUANTITY):
         return problem(f"Enter an amount from {MIN_QUANTITY} to {MAX_QUANTITY:,}", 400)
-    if unit not in {"g", "ml", "serving", "piece"}:
-        return problem("Select grams, milliliters, servings, or pieces", 400)
+    if unit not in {"g", "ml", "serving", "piece", "cup", "tbsp", "tsp"}:
+        return problem("Select grams, milliliters, servings, pieces, or cups", 400)
 
     try:
         meat_weight = request.args.get("meat_weight")
@@ -134,7 +188,11 @@ def search():
     except LookupError as error:
         return problem(str(error), 404)
     except NutritionProviderError:
-        return problem("Nutrition databases are unavailable. Try again shortly.", 503)
+        return problem(
+            "Nutrition databases are unavailable. Configure GEMINI_API_KEY or "
+            "USDA_API_KEY, and check internet access for Open Food Facts.",
+            503,
+        )
     except Exception:
         current_app.logger.exception("Nutrition search failed")
         return problem("Nutrition search is temporarily unavailable. Try again shortly.", 503)

@@ -47,7 +47,7 @@
                         </div>
                     </div>
                 </div>
-                <p class="calorie-summary"><b>{{ "{:,}".format(today.calories|round(1)) }}</b> eaten&nbsp; · &nbsp;<b>{{ "{:,}".format(calorie_goal|round|int) }}</b> goal</p>
+                <p class="calorie-summary"><b>{{ "{:,}".format(today.calories|round(2)) }}</b> eaten&nbsp; · &nbsp;{% if calorie_goal %}<b>{{ "{:,}".format(calorie_goal|round|int) }}</b> goal{% else %}<span>daily goal not set</span>{% endif %}</p>
             </article>
 
             <div class="dashboard-stack">

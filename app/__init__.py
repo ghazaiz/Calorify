@@ -65,6 +65,9 @@ def create_app():
     with app.app_context():
         if db.engine.dialect.name == "sqlite":
             event.listen(db.engine, "connect", _enable_sqlite_foreign_keys)
+        # The app must be usable through Flask's WSGI/CLI entry points too,
+        # where main.py's __main__ block is never executed.
+        initialize_database()
 
     login_manager.init_app(app)
 
