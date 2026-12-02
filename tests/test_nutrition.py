@@ -1,4 +1,4 @@
-import os
+﻿import os
 
 import pytest
 
@@ -684,3 +684,248 @@ def test_usda_keeps_branded_liquid_basis(monkeypatch):
     record = search_usda_food("orange juice")
     assert record["serving_unit"] == "ml"
     assert record["portions"] == {"serving": 200}
+
+
+# ---------------------------------------------------------------------------
+# Gemini provider and fallback order
+# ---------------------------------------------------------------------------
+
+import json as _json
+
+import requests as _requests
+
+from app.nutrition.meal_query import parse_meal
+from app.nutrition.portions import MAX_QUANTITY, scale_food
+from app.nutrition.providers import gemini as gemini_provider
+from app.nutrition.service import search_meal
+
+
+PULAO_GEMINI = {
+    "food_name": "Vegetable pulao", "serving_size": 100, "serving_unit": "g",
+    "calories": 135, "protein": 3.0, "carbohydrates": 22.5, "fats": 3.8,
+    "fiber": 1.2, "sugars": 1.0, "sodium_mg": 300, "piece_grams": None,
+}
+
+
+class FakeHTTPResponse(FakeResponse):
+    def __init__(self, payload, status_code=200):
+        super().__init__(payload)
+        self.status_code = status_code
+
+    def raise_for_status(self):
+        if self.status_code >= 400:
+            error = _requests.exceptions.HTTPError(f"HTTP {self.status_code}")
+            error.response = self
+            raise error
+
+
+def gemini_payload(record):
+    return {"candidates": [{"content": {"parts": [{"text": _json.dumps(record)}]}}]}
+
+
+def _mock_gemini(monkeypatch, responses):
+    """Queue responses (or exceptions) for consecutive Gemini POSTs."""
+    monkeypatch.setenv("GEMINI_API_KEY", "test-key")
+    calls = []
+    queue = list(responses)
+
+    def fake_post(url, *args, **kwargs):
+        calls.append({"url": url, **kwargs})
+        item = queue[min(len(calls) - 1, len(queue) - 1)]
+        if isinstance(item, Exception):
+            raise item
+        return item
+
+    monkeypatch.setattr("app.nutrition.providers.gemini.requests.post", fake_post)
+    return calls
+
+
+def _no_database_providers(monkeypatch):
+    monkeypatch.setattr(
+        "app.nutrition.service.search_usda_food",
+        lambda query: (_ for _ in ()).throw(ProviderNotConfiguredError("no key")),
+    )
+    monkeypatch.setattr("app.nutrition.service.search_off_food", lambda query: None)
+
+
+def test_gemini_success_returns_labelled_scaled_estimate(monkeypatch):
+    calls = _mock_gemini(monkeypatch, [FakeHTTPResponse(gemini_payload(PULAO_GEMINI))])
+    _no_database_providers(monkeypatch)
+
+    result = search_food("vegetable pulao", 150)
+
+    assert result["source"] == "gemini"
+    assert result["estimate"] is True
+    assert result["source_name"] == "Google Gemini estimate"
+    assert result["food"]["calories"] == 202.5
+    assert result["food"]["protein"] == 4.5
+    assert result["food"]["quantity_grams"] == 150
+    # The key must travel in a header, never in the URL.
+    assert calls[0]["headers"]["x-goog-api-key"] == "test-key"
+    assert "key" not in calls[0].get("params", {})
+    assert "test-key" not in calls[0]["url"]
+
+
+def test_gemini_estimate_loses_to_complete_database_record(monkeypatch):
+    _mock_gemini(monkeypatch, [FakeHTTPResponse(gemini_payload(PULAO_GEMINI))])
+    monkeypatch.setattr(
+        "app.nutrition.service.search_usda_food",
+        lambda query: (_ for _ in ()).throw(ProviderNotConfiguredError("no key")),
+    )
+    monkeypatch.setattr("app.nutrition.service.search_off_food", lambda query: RICE_RECORD)
+
+    result = search_food("vegetable pulao", 100)
+
+    assert result["source"] == "open_food_facts"
+    assert result.get("estimate") is False
+
+
+def test_gemini_retired_model_falls_back_to_next_model(monkeypatch):
+    calls = _mock_gemini(monkeypatch, [
+        FakeHTTPResponse({}, status_code=404),
+        FakeHTTPResponse(gemini_payload(PULAO_GEMINI)),
+    ])
+
+    record = gemini_provider.search_food("vegetable pulao")
+
+    assert record is not None and record["calories"] == 135
+    assert len(calls) == 2
+    assert "gemini-flash-latest" in calls[0]["url"]
+    assert "gemini-flash-lite-latest" in calls[1]["url"]
+    assert gemini_provider._working_model == "gemini-flash-lite-latest"
+
+
+def test_gemini_overloaded_model_falls_back_to_next_model(monkeypatch):
+    calls = _mock_gemini(monkeypatch, [
+        FakeHTTPResponse({}, status_code=503),
+        FakeHTTPResponse(gemini_payload(PULAO_GEMINI)),
+    ])
+
+    record = gemini_provider.search_food("vegetable pulao")
+
+    assert record is not None and record["name"] == "Vegetable pulao"
+    assert len(calls) == 2
+
+
+def test_gemini_exhausted_models_raise_and_databases_answer(monkeypatch):
+    calls = _mock_gemini(monkeypatch, [FakeHTTPResponse({}, status_code=503)])
+    monkeypatch.setattr(
+        "app.nutrition.service.search_usda_food",
+        lambda query: (_ for _ in ()).throw(ProviderNotConfiguredError("no key")),
+    )
+    monkeypatch.setattr("app.nutrition.service.search_off_food", lambda query: RICE_RECORD)
+
+    result = search_food("rice", 100)
+
+    assert len(calls) == len(gemini_provider.MODEL_CANDIDATES)
+    assert result["source"] == "open_food_facts"
+    assert result["food"]["calories"] == 130
+
+
+def test_gemini_rate_limit_falls_back_to_databases(monkeypatch):
+    _mock_gemini(monkeypatch, [FakeHTTPResponse({}, status_code=429)])
+    monkeypatch.setattr(
+        "app.nutrition.service.search_usda_food",
+        lambda query: (_ for _ in ()).throw(ProviderNotConfiguredError("no key")),
+    )
+    monkeypatch.setattr("app.nutrition.service.search_off_food", lambda query: RICE_RECORD)
+
+    assert search_food("rice", 100)["source"] == "open_food_facts"
+
+
+def test_gemini_timeout_falls_back_to_databases(monkeypatch):
+    _mock_gemini(monkeypatch, [_requests.exceptions.Timeout("too slow")])
+    monkeypatch.setattr(
+        "app.nutrition.service.search_usda_food",
+        lambda query: (_ for _ in ()).throw(ProviderNotConfiguredError("no key")),
+    )
+    monkeypatch.setattr("app.nutrition.service.search_off_food", lambda query: RICE_RECORD)
+
+    assert search_food("rice", 100)["source"] == "open_food_facts"
+
+
+def test_gemini_requires_api_key(monkeypatch):
+    with pytest.raises(ProviderNotConfiguredError):
+        gemini_provider.search_food("rice")
+
+
+def test_gemini_prose_response_is_invalid_not_a_result(monkeypatch):
+    _mock_gemini(monkeypatch, [FakeHTTPResponse(
+        {"candidates": [{"content": {"parts": [{"text": "I cannot help."}]}}]}
+    )])
+
+    with pytest.raises(gemini_provider.NutritionProviderError):
+        gemini_provider.search_food("rice")
+
+
+def test_gemini_implausible_energy_is_rejected(monkeypatch):
+    hallucinated = {**PULAO_GEMINI, "calories": 900}  # macros say ~136 kcal
+    _mock_gemini(monkeypatch, [FakeHTTPResponse(gemini_payload(hallucinated))])
+
+    with pytest.raises(gemini_provider.NutritionProviderError):
+        gemini_provider.search_food("vegetable pulao")
+
+
+def test_gemini_piece_weight_scales_counted_foods(monkeypatch):
+    chapati = {
+        **PULAO_GEMINI, "food_name": "Chapati", "calories": 297,
+        "protein": 11.0, "carbohydrates": 55.0, "fats": 4.5, "piece_grams": 40,
+    }
+    _mock_gemini(monkeypatch, [FakeHTTPResponse(gemini_payload(chapati))])
+    _no_database_providers(monkeypatch)
+
+    result = search_food("chapati", 2, unit="piece")
+
+    assert result["food"]["quantity_grams"] == 80
+    assert result["food"]["calories"] == 237.6  # 297 * 0.8
+
+
+# ---------------------------------------------------------------------------
+# Sentence parsing and calculation accuracy
+# ---------------------------------------------------------------------------
+
+def test_sentence_with_amount_for_only_one_food_is_rejected():
+    with pytest.raises(ValueError):
+        parse_meal("rice and 100g chicken")
+
+
+def test_leading_amount_still_reads_as_one_dish():
+    assert parse_meal("100g chicken and rice") == [("chicken and rice", 100.0, "g")]
+
+
+def test_scale_food_follows_per_100g_formula():
+    scaled = scale_food(RICE_RECORD, 250, "g")
+
+    assert scaled["calories"] == 325.0      # 130 * 250 / 100
+    assert scaled["protein"] == 6.75        # 2.7 * 2.5
+    assert scaled["carbohydrates"] == 70.5
+    assert scaled["fats"] == 0.75
+    assert scaled["quantity_grams"] == 250
+    assert scaled["complete"] is True
+
+
+def test_scale_food_rejects_zero_and_excessive_amounts():
+    assert scale_food(RICE_RECORD, 0, "g") is None
+    assert scale_food(RICE_RECORD, MAX_QUANTITY + 1, "g") is None
+
+
+def test_missing_nutrient_stays_unknown_not_zero():
+    partial = {**RICE_RECORD, "fats": None}
+
+    scaled = scale_food(partial, 200, "g")
+
+    assert scaled["fats"] is None
+    assert scaled["complete"] is False
+
+
+def test_recipe_totals_sum_reference_ingredients():
+    result = search_meal([
+        ("plain cooked rice", 300, "g"),
+        ("ghee", 50, "g"),
+    ], name="Ghee rice", yield_grams=400, serving_grams=100)
+
+    # (300 g x 1.30 + 50 g x 8.76) / 400 g x 100 g portion
+    assert result["food"]["calories"] == 207.0
+    assert result["source"] == "recipe"
+    # Reference ingredients are labelled estimates, so the recipe is too.
+    assert result["estimate"] is True
