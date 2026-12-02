@@ -252,3 +252,49 @@ def test_existing_sqlite_database_gains_weekly_loss_column():
         initialize_database()
         columns = inspect(db.engine).get_columns("profiles")
         assert "weekly_loss" in {column["name"] for column in columns}
+
+
+def test_calorie_floor_flag_only_when_target_is_clamped():
+    from app.profile.targets import (
+        CALORIE_FLOOR,
+        calculate_daily_calorie_target,
+        calorie_target_is_floored,
+    )
+
+    low = dict(age=22, sex="female", height_cm=160, weight_kg=50,
+               activity_level="sedentary", goal="lose", weekly_loss=1)
+    normal = dict(age=28, sex="female", height_cm=165, weight_kg=65,
+                  activity_level="moderate", goal="maintain")
+
+    assert calculate_daily_calorie_target(**low) == CALORIE_FLOOR
+    assert calorie_target_is_floored(**low) is True
+    assert calculate_daily_calorie_target(**normal) == 2139
+    assert calorie_target_is_floored(**normal) is False
+
+
+def test_dashboard_explains_the_calorie_floor():
+    from app import create_app
+
+    app = create_app()
+    client = app.test_client()
+    client.post("/auth/register", data={
+        "username": "floor", "email": "floor@example.invalid",
+        "password": "Password123",
+    })
+    client.post("/auth/login", data={
+        "email": "floor@example.invalid", "password": "Password123",
+    })
+
+    client.post("/profile/", data={
+        "age": 22, "sex": "female", "height_cm": 160, "weight_kg": 50,
+        "activity_level": "sedentary", "goal": "lose", "weekly_loss": 1,
+    })
+    floored = client.get("/reports/dashboard")
+    assert b"1,200 kcal safe daily minimum" in floored.data
+
+    client.post("/profile/", data={
+        "age": 28, "sex": "female", "height_cm": 165, "weight_kg": 65,
+        "activity_level": "moderate", "goal": "maintain", "weekly_loss": 0.5,
+    })
+    normal = client.get("/reports/dashboard")
+    assert b"safe daily minimum" not in normal.data

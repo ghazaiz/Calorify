@@ -10,7 +10,12 @@ def calculate_macro_targets(daily_calorie_target):
     )
 
 
-def calculate_daily_calorie_target(
+# Standard calorie-app guardrail: the app never recommends eating less
+# than this, however aggressive the selected goal is.
+CALORIE_FLOOR = 1200
+
+
+def _unfloored_calorie_target(
     age,
     sex,
     height_cm,
@@ -57,4 +62,14 @@ def calculate_daily_calorie_target(
     elif goal.lower() == "gain":
         calories += 300
 
-    return max(round(calories), 1200)
+    return round(calories)
+
+
+def calculate_daily_calorie_target(*args, **kwargs):
+    return max(_unfloored_calorie_target(*args, **kwargs), CALORIE_FLOOR)
+
+
+def calorie_target_is_floored(*args, **kwargs):
+    """True when the computed target fell below the safe minimum, so
+    ``calculate_daily_calorie_target`` returned ``CALORIE_FLOOR`` instead."""
+    return _unfloored_calorie_target(*args, **kwargs) < CALORIE_FLOOR
