@@ -1,3 +1,4 @@
+import click
 from flask import Flask, jsonify, redirect, url_for
 from flask_login import current_user
 from sqlalchemy import event, inspect, select, text
@@ -87,6 +88,35 @@ def create_app():
     def app_version():
         """Print the Calorify application version."""
         print(app.config["APP_VERSION"])
+
+    @app.cli.command("seed-demo")
+    @click.option(
+        "--password",
+        envvar="CALORIFY_DEMO_PASSWORD",
+        required=True,
+        help="Password for the demo account. At least eight characters.",
+    )
+    @click.option("--email", default="demo@example.invalid", show_default=True)
+    @click.option("--username", default="demo", show_default=True)
+    @click.option(
+        "--replace",
+        is_flag=True,
+        help="Replace the existing account's profile and meals.",
+    )
+    def seed_demo(password, email, username, replace):
+        """Create a demo profile with seven days of sample meals."""
+        from app.seed import seed_demo_data
+
+        try:
+            user = seed_demo_data(
+                password,
+                email=email,
+                username=username,
+                replace=replace,
+            )
+        except ValueError as error:
+            raise click.ClickException(str(error)) from error
+        click.echo(f"Seeded demo account {user.email} with seven days of meals.")
 
     @app.context_processor
     def inject_profile():
