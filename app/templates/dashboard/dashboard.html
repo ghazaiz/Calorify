@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{# Dashboard summarizes targets and recent progress. #}
 {% from "_icons.html" import icon with context %}
 
 {% block title %}Dashboard | Calorify{% endblock %}
@@ -22,6 +23,7 @@
 
         {% if request.args.get('meal_saved') == '1' %}<p class="meal-status" role="status">Meal saved.</p>{% endif %}
         {% if request.args.get('profile_saved') == '1' %}<p class="meal-status" role="status">Profile saved.</p>{% endif %}
+        {% if request.args.get('profile_warning') %}<p class="form-alert" role="alert">{{ request.args.get('profile_warning') }}</p>{% endif %}
         {% if not calorie_goal %}<p class="page-subtitle"><a href="{{ url_for('profile.profile') }}">Set up your profile</a> to see nutrition targets.</p>{% endif %}
         <div class="dashboard-grid">
             <article class="nutrition-card calorie-card">
@@ -45,7 +47,7 @@
                         </div>
                     </div>
                 </div>
-                <p class="calorie-summary"><b>{{ "{:,}".format(today.calories|round(1)) }}</b> eaten&nbsp; · &nbsp;<b>{{ "{:,}".format(calorie_goal|round|int) }}</b> goal</p>
+                <p class="calorie-summary"><b>{{ "{:,}".format(today.calories|round(2)) }}</b> eaten&nbsp; · &nbsp;{% if calorie_goal %}<b>{{ "{:,}".format(calorie_goal|round|int) }}</b> goal{% else %}<span>daily goal not set</span>{% endif %}</p>
             </article>
 
             <div class="dashboard-stack">

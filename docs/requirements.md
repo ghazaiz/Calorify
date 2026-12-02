@@ -1,5 +1,7 @@
 # Calorify — Software Requirements Specification
 
+Requirement status reflects the release 1.4.0 implementation and its current test coverage.
+
 ## 1. Project Overview
 
 Calorify is a web-based calorie and nutrition tracking application built with Python and Flask.

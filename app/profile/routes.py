@@ -1,6 +1,6 @@
 from math import isfinite
 
-from flask import Blueprint, request, jsonify, render_template, redirect
+from flask import Blueprint, request, jsonify, render_template, redirect, url_for
 from flask_login import login_required, current_user, logout_user
 
 from app.authentication.service import hash_password, verify_password
@@ -85,11 +85,14 @@ def create_user_profile():
         )
 
     if existing_profile:
-        update_profile(existing_profile, **values)
+        _, _, warning = update_profile(existing_profile, **values)
     else:
-        create_profile(current_user.user_id, **values)
+        _, _, warning = create_profile(current_user.user_id, **values)
 
-    return redirect("/reports/dashboard?profile_saved=1")
+    redirect_values = {"profile_saved": 1}
+    if warning:
+        redirect_values["profile_warning"] = warning
+    return redirect(url_for("reports.dashboard", **redirect_values))
 
 
 @profile_bp.route("/", methods=["PUT"])

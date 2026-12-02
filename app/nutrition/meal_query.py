@@ -6,9 +6,18 @@ from app.nutrition.portions import MAX_QUANTITY, MIN_QUANTITY, number
 
 AMOUNT = re.compile(
     r"(?<![\w.])(?P<amount>[+-]?(?:\d+(?:\.\d+)?|\.\d+))\s*"
-    r"(?P<unit>kilograms?|kg|grams?|g|milliliters?|ml|servings?|pieces?)\b",
+    r"(?P<unit>kilograms?|kg|grams?|g|milliliters?|ml|servings?|pieces?|cups?|tablespoons?|tbsp|teaspoons?|tsp)\b",
     re.I,
 )
+COUNTED_FOOD = re.compile(
+    r"(?<![\w.])(?P<amount>\d+(?:\.\d+)?)\s+"
+    r"(?P<food>rotis?|chapatis?|naans?|parathas?|eggs?)\b", re.I,
+)
+COUNTED_FOOD_NAMES = {
+    "roti": "roti", "rotis": "roti", "chapati": "chapati", "chapatis": "chapati",
+    "naan": "naan", "naans": "naan", "paratha": "paratha", "parathas": "paratha",
+    "egg": "egg", "eggs": "egg",
+}
 LEAD_IN = re.compile(
     r"^(?:please\s+|(?:how many calories(?: are there)?(?: in| for)?|"
     r"i (?:just )?(?:ate|had|drank|have)|calories (?:in|for)|"
@@ -17,7 +26,16 @@ LEAD_IN = re.compile(
 )
 BIRYANI = re.compile(r"\b(?:biryani|biriyani|briyani)\b", re.I)
 SEPARATOR = re.compile(r",\s*(?:and\s+)?|\s+(?:and|with|plus|including)\s+|\s*\+\s*", re.I)
-UNITS = {**dict.fromkeys("kg", "g"), "m": "ml", "s": "serving", "p": "piece"}
+UNITS = {
+    "kg": "g", "kilogram": "g", "kilograms": "g",
+    "g": "g", "gram": "g", "grams": "g",
+    "ml": "ml", "milliliter": "ml", "milliliters": "ml",
+    "serving": "serving", "servings": "serving",
+    "piece": "piece", "pieces": "piece",
+    "cup": "cup", "cups": "cup",
+    "tablespoon": "tbsp", "tablespoons": "tbsp", "tbsp": "tbsp",
+    "teaspoon": "tsp", "teaspoons": "tsp", "tsp": "tsp",
+}
 FOOD_ALIASES = {
     "daal": "cooked lentils", "dal": "cooked lentils", "chawal": "cooked rice",
     "anda": "egg", "dahi": "plain yogurt", "aloo": "potato",
@@ -40,6 +58,13 @@ def parse_meal(text, *, recipe=False):
     text = re.sub(r"\s+(?:please|for (?:breakfast|lunch|dinner))$", "", text, flags=re.I)
     amounts = list(AMOUNT.finditer(text))
     if not amounts:
+        counted = COUNTED_FOOD.fullmatch(text)
+        if counted:
+            return [(
+                COUNTED_FOOD_NAMES[counted.group("food").lower()],
+                number(counted.group("amount")),
+                "piece",
+            )]
         return [(text, None, None)]
 
     parts = [text]
@@ -56,7 +81,7 @@ def parse_meal(text, *, recipe=False):
         unit = match["unit"].lower()
         if unit.startswith("k"):
             amount = amount * 1000 if amount is not None else None
-        unit = UNITS[unit[0]]
+        unit = UNITS[unit]
         before, after = part[:match.start()].strip(), part[match.end():].strip()
         before = re.sub(
             r"(?:\b(?:weigh(?:ing|s)|about|around|approximately)\s*)*[:(]?\s*$", "", before, flags=re.I,

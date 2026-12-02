@@ -15,7 +15,7 @@
             <h2>{{ food.name }}</h2>
             {% if food.brand %}<p class="page-subtitle">{{ food.brand }}</p>{% endif %}
             <p class="page-subtitle">
-                {% set source_name = food.source_name or {'usda': 'USDA FoodData Central', 'open_food_facts': 'Open Food Facts', 'meal': 'Ingredient totals', 'recipe': 'Recipe portion'}.get(result.source) %}
+                {% set source_name = food.source_name or {'gemini': 'Google Gemini estimate', 'usda': 'USDA FoodData Central', 'open_food_facts': 'Open Food Facts', 'meal': 'Ingredient totals', 'recipe': 'Recipe portion'}.get(result.source) %}
                 {% if food.source_url %}<a href="{{ food.source_url }}" target="_blank" rel="noopener noreferrer">{{ source_name }}</a>
                 {% else %}{{ source_name }}{% endif %}
                 {% if food.data_type %} · {{ food.data_type }}{% endif %}

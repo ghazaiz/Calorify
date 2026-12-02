@@ -1,5 +1,7 @@
 # Calorify — Database Design
 
+The schema described here is the release 1.4.0 schema. Production upgrades use the application initializer and verified SQLite backups.
+
 ## 1. Database Technology
 
 Calorify uses **SQLite** with **Flask-SQLAlchemy** as the ORM. The database is a single file, `calorify.db`, in the project root; the URI is built in `app/core/config.py` and the file is excluded from version control via `.gitignore`.

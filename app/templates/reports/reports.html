@@ -35,7 +35,7 @@
 
     <div class="report-layout">
         <section class="report-card">
-            <div class="chart-heading"><h2>Calories per day</h2><span><span class="legend-dot ok" aria-hidden="true"></span>On target &nbsp; <b><span class="legend-dot" aria-hidden="true"></span>Over goal</b> &nbsp; <span class="legend-dash" aria-hidden="true"></span>Goal {{ calorie_goal|round|int }}</span></div>
+            <div class="chart-heading"><h2>Calories per day</h2><span><span class="legend-dot ok" aria-hidden="true"></span>On target &nbsp; <b><span class="legend-dot" aria-hidden="true"></span>Over goal</b> &nbsp; <span class="legend-dash" aria-hidden="true"></span>{% if calorie_goal %}Goal {{ calorie_goal|round|int }}{% else %}Daily goal not set{% endif %}</span></div>
             <div class="bar-chart-wrap">
                 {% set max_cal = [report|map(attribute='calories')|max, calorie_goal, 1]|max %}
                 {% if calorie_goal %}<div class="goal-line" style="bottom: {{ ((calorie_goal / max_cal) * 205)|round|int }}px"></div>{% endif %}

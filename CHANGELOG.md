@@ -6,6 +6,12 @@ This project uses semantic versioning: `MAJOR.MINOR.PATCH`.
 - **Minor**: Backward-compatible features.
 - **Patch**: Bug fixes, security fixes, and small corrections.
 
+## 1.4.1 - Stability and UI Fixes
+
+- Restore the dashboard sidebar and guest nutrition page templates.
+- Show BMI warnings after profile form saves.
+- Improve meal history and nutrition logging feedback.
+
 ## 1.4.0 - Release and Recovery
 
 - Build versioned source archives with Git revision metadata and SHA-256 checksums.

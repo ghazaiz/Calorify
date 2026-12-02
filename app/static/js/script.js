@@ -412,7 +412,7 @@ document.addEventListener("DOMContentLoaded", () => {
             errorBox.textContent = "";
             logButton.dataset.saving = "true";
             logButton.disabled = true;
-            logButton.textContent = "Logging?";
+            logButton.textContent = "Logging…";
             try {
                 await saveMeal("/meals/", "POST", {
                     ...payload,

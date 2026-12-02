@@ -11,6 +11,7 @@ from app.reports.service import (
 from app.profile.models import Profile
 from app.profile.service import get_bmi_summary
 from app.meals.service import get_user_meals
+from app.core.time import today_local
 
 
 reports_bp = Blueprint(
@@ -193,7 +194,7 @@ def weekly_report():
             stats=build_weekly_stats(report, previous_report, profile),
             calorie_goal=(profile.daily_calorie_target or 0) if profile else 0,
             range_display=range_display,
-            today_iso=date.today().isoformat()
+            today_iso=today_local().isoformat()
         )
 
     return jsonify({
@@ -208,7 +209,7 @@ def dashboard():
         user_id=current_user.user_id
     ).first()
 
-    today_date = date.today()
+    today_date = today_local()
     today = get_daily_report(current_user.user_id, today_date)
 
     calorie_goal = (profile.daily_calorie_target or 0) if profile else 0

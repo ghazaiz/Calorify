@@ -22,7 +22,8 @@ NUTRIENT_IDS = {
 ENERGY_IDS = (1008, 2048, 2047, 1062)
 LEGACY_NAMES = {
     "protein": 1003, "total lipid (fat)": 1004, "carbohydrate, by difference": 1005,
-    "fiber, total dietary": 1079, "total sugars": 2000, "sodium, na": 1093,
+    "fiber, total dietary": 1079, "total sugars": 2000,
+    "sugars, total": 2000, "sodium, na": 1093,
 }
 
 
@@ -37,6 +38,10 @@ def _nutrients(rows):
             continue
         unit = str(row.get("unitName", "")).lower()
         nutrient_id = row.get("nutrientId")
+        try:
+            nutrient_id = int(nutrient_id) if nutrient_id is not None else None
+        except (TypeError, ValueError):
+            nutrient_id = None
         if nutrient_id is None:
             name = str(row.get("nutrientName", "")).lower()
             nutrient_id = LEGACY_NAMES.get(name)
