@@ -68,6 +68,7 @@ OFFLINE_REFERENCES = {
         "name": "Egg, whole, cooked", "serving_size": 100, "calories": 155,
         "protein": 12.6, "carbohydrates": 1.1, "fats": 10.6,
         "fiber": 0, "sugars": 1.1, "sodium_mg": 124,
+        "portions": {"piece": 50},
         "source_name": "USDA cooked whole egg reference",
         "source_url": "https://fdc.nal.usda.gov/food-details/173424/nutrients",
     },
@@ -75,6 +76,7 @@ OFFLINE_REFERENCES = {
         "name": "Boiled egg", "serving_size": 100, "calories": 155,
         "protein": 12.6, "carbohydrates": 1.1, "fats": 10.6,
         "fiber": 0, "sugars": 1.1, "sodium_mg": 124,
+        "portions": {"piece": 50},
         "source_name": "USDA hard-boiled egg reference",
         "source_url": "https://fdc.nal.usda.gov/food-details/173424/nutrients",
     },
@@ -103,18 +105,21 @@ OFFLINE_REFERENCES = {
         "name": "Chapati (roti)", "serving_size": 100, "calories": 297,
         "protein": 11, "carbohydrates": 55, "fats": 4.5,
         "fiber": 10, "sugars": 2, "sodium_mg": 400,
+        "portions": {"piece": 40},
         "source_name": "Estimated plain chapati reference",
     },
     "naan": {
         "name": "Plain naan", "serving_size": 100, "calories": 262,
         "protein": 8.7, "carbohydrates": 45, "fats": 5.1,
         "fiber": 2, "sugars": 3, "sodium_mg": 400,
+        "portions": {"piece": 90},
         "source_name": "Estimated plain naan reference",
     },
     "paratha": {
         "name": "Plain paratha", "serving_size": 100, "calories": 326,
         "protein": 7.5, "carbohydrates": 42, "fats": 13.5,
         "fiber": 3, "sugars": 1, "sodium_mg": 350,
+        "portions": {"piece": 80},
         "source_name": "Estimated plain paratha reference",
     },
     "cooked lentils": {
@@ -235,8 +240,13 @@ def search_food(food_name, quantity=None, meat_weight_grams=None, *, unit=None):
     if best is None and food_name.lower() in {"biryani", "chicken biryani", "vegetable biryani"}:
         record = BIRYANI_REFERENCES["chicken biryani" if food_name.lower() == "chicken biryani" else "vegetable biryani"]
         return _reference_result(record, quantity, unit)
-    if best is None and provider_failed and food_name.lower() in OFFLINE_REFERENCES:
-        return _reference_result(OFFLINE_REFERENCES[food_name.lower()], quantity, unit)
+    if food_name.lower() in OFFLINE_REFERENCES and (
+        (best is None and provider_failed)
+        or (best is not None and best["portion_unavailable"])
+    ):
+        offline = _reference_result(OFFLINE_REFERENCES[food_name.lower()], quantity, unit)
+        if best is None or not offline["portion_unavailable"]:
+            return offline
     if provider_failed and not provider_responded:
         raise NutritionProviderError("Nutrition databases are unavailable")
     return best

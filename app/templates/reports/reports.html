@@ -42,7 +42,7 @@
                 <div class="bar-chart">
                     {% for day in report %}
                     <div class="bar-column">
-                        <span>{{ day.calories|round(1) if day.meal_count else '?' }}</span>
+                        <span>{{ day.calories|round|int if day.meal_count else '?' }}</span>
                         <div class="bar {% if calorie_goal and day.calories > calorie_goal %}over{% endif %} {% if day.date == today_iso %}today{% endif %}" style="height: {{ ((day.calories / max_cal) * 205)|round|int }}px"></div>
                         <small>{{ day.label }}</small>
                     </div>
