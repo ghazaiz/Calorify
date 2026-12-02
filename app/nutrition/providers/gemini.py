@@ -85,6 +85,12 @@ def _record(payload, query):
         return None
     if values["calories"] > 1000 or any(values[key] > 100 for key in ("protein", "carbohydrates", "fats") if values[key] is not None):
         return None
+    # Energy must roughly agree with the macros (4/4/9 kcal per gram; fibre
+    # and rounding explain modest gaps). A wildly inconsistent record is a
+    # model hallucination, and the food databases answer instead.
+    computed = 4 * values["protein"] + 4 * values["carbohydrates"] + 9 * values["fats"]
+    if abs(values["calories"] - computed) > max(30, 0.35 * computed):
+        return None
 
     portions = {}
     piece_grams = number(payload.get("piece_grams"))
@@ -140,9 +146,11 @@ def search_food(food_name):
 
     response = None
     for model in models:
+        # The key travels in a header, never in the URL, so request errors
+        # and logs cannot leak it.
         response = requests.post(
             GEMINI_API_URL.format(model=model),
-            params={"key": api_key},
+            headers={"x-goog-api-key": api_key},
             json=body,
             timeout=TIMEOUT_SECONDS,
         )

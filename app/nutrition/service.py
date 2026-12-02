@@ -187,7 +187,15 @@ def search_food(food_name, quantity=None, meat_weight_grams=None, *, unit=None):
             continue
         except Exception as error:
             provider_failed = True
-            logger.warning("%s lookup failed (%s)", source, type(error).__name__)
+            # Log the exception type and HTTP status only: error messages can
+            # embed request URLs, which must never reach logs with secrets.
+            status = getattr(getattr(error, "response", None), "status_code", None)
+            logger.warning(
+                "%s lookup failed (%s%s)",
+                source,
+                type(error).__name__,
+                f", HTTP {status}" if status else "",
+            )
             continue
 
         if food is None:
