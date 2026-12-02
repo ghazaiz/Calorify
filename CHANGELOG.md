@@ -13,6 +13,8 @@ This project uses semantic versioning: `MAJOR.MINOR.PATCH`.
 - Treat account emails as case-insensitive during registration and login.
 - Use the application's configured timezone date for the dashboard water tracker instead of the browser date.
 - Consolidate the delivery and operations runbook into `docs/operations.md`.
+- Fix overlapping chart labels on small screens: whole-number calorie labels, tighter bar spacing, and a stacked chart legend on phones.
+- Keep the Gemini provider working after Google retires a model: the lookup now tries current model aliases with automatic fallback and a longer timeout.
 
 ## 1.4.1 - Stability and UI Fixes
 

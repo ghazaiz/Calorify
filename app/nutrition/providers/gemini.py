@@ -16,9 +16,19 @@ from app.nutrition.portions import MAX_QUANTITY, number
 
 
 GEMINI_API_URL = "https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent"
-DEFAULT_MODEL = "gemini-2.0-flash"
+# "-latest" aliases track Google's newest stable models, so the provider keeps
+# working when a pinned model is retired. Pinned names remain as fallbacks.
+MODEL_CANDIDATES = (
+    "gemini-flash-latest",
+    "gemini-flash-lite-latest",
+    "gemini-2.5-flash",
+)
+TIMEOUT_SECONDS = 10
 CORE_KEYS = ("calories", "protein", "carbohydrates", "fats")
 OPTIONAL_KEYS = ("fiber", "sugars", "sodium_mg")
+
+# The first model that answered; later searches skip the retired ones.
+_working_model = None
 
 
 def _extract_payload(data):
@@ -76,11 +86,16 @@ def _record(payload, query):
     if values["calories"] > 1000 or any(values[key] > 100 for key in ("protein", "carbohydrates", "fats") if values[key] is not None):
         return None
 
+    portions = {}
+    piece_grams = number(payload.get("piece_grams"))
+    if piece_grams is not None and 1 <= piece_grams <= 2000 and serving_unit == "g":
+        portions["piece"] = piece_grams
+
     return {
         "name": name.strip()[:200],
         "serving_size": serving_size,
         "serving_unit": serving_unit,
-        "portions": {},
+        "portions": portions,
         **values,
         "source_name": "Google Gemini estimate",
         "source_url": "https://ai.google.dev/gemini-api/docs",
@@ -97,7 +112,7 @@ def search_food(food_name):
     if not api_key:
         raise ProviderNotConfiguredError("GEMINI_API_KEY is not configured")
 
-    model = os.getenv("GEMINI_MODEL", DEFAULT_MODEL)
+    global _working_model
     prompt = (
         "Return only a JSON object for the exact food below. Give nutrition "
         "per 100 g (or per 100 ml for a liquid), reflecting the preparation "
@@ -105,21 +120,38 @@ def search_food(food_name):
         "homemade dishes, provide a reasonable estimate. Use null for an "
         "unknown optional macro. Required keys are food_name, serving_size, "
         "serving_unit, calories, protein, carbohydrates, fats, fiber, sugars, "
-        "sodium_mg. Use status=not_found when the food is not identifiable.\n\n"
+        "sodium_mg, piece_grams. piece_grams is the typical weight in grams of "
+        "one piece when the food is counted in pieces (one roti, one egg, one "
+        "samosa); use null when pieces make no sense for the food. Use "
+        "status=not_found when the food is not identifiable.\n\n"
         f"Food query: {food_name}"
     )
-    response = requests.post(
-        GEMINI_API_URL.format(model=model),
-        params={"key": api_key},
-        json={
-            "contents": [{"parts": [{"text": prompt}]}],
-            "generationConfig": {
-                "temperature": 0,
-                "responseMimeType": "application/json",
-            },
+    body = {
+        "contents": [{"parts": [{"text": prompt}]}],
+        "generationConfig": {
+            "temperature": 0,
+            "responseMimeType": "application/json",
         },
-        timeout=5,
-    )
+    }
+
+    configured = os.getenv("GEMINI_MODEL")
+    models = [m for m in (configured, _working_model, *MODEL_CANDIDATES) if m]
+    models = list(dict.fromkeys(models))
+
+    response = None
+    for model in models:
+        response = requests.post(
+            GEMINI_API_URL.format(model=model),
+            params={"key": api_key},
+            json=body,
+            timeout=TIMEOUT_SECONDS,
+        )
+        # A retired model returns 404; an overloaded one 429/500/503.
+        # Either way the next known model may still answer.
+        if response.status_code in (404, 429, 500, 503) and model != models[-1]:
+            continue
+        _working_model = model
+        break
     response.raise_for_status()
     data = response.json()
     if not isinstance(data, dict):

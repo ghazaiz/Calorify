@@ -68,6 +68,14 @@ def parse_meal(text, *, recipe=False):
         return [(text, None, None)]
 
     parts = [text]
+    if len(amounts) == 1 and amounts[0].start() > 0:
+        # "rice and 100g chicken" names two foods but gives one amount. A
+        # leading amount ("100g chicken and rice") still reads as one dish.
+        split = [part for part in SEPARATOR.split(text) if part.strip()]
+        if len(split) > 1 and any(not AMOUNT.search(part) for part in split):
+            raise ValueError(
+                "Give each food an amount, for example 150 g rice and 100 g chicken."
+            )
     if len(amounts) > 1:
         parts = SEPARATOR.split(text)
         if len(parts) != len(amounts) or any(len(list(AMOUNT.finditer(part))) != 1 for part in parts):
