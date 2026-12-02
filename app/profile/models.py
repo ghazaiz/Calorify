@@ -2,7 +2,11 @@
 from datetime import datetime
 from flask_login import UserMixin
 from app.core.extensions import db
-from app.profile.targets import calculate_daily_calorie_target, calculate_macro_targets
+from app.profile.targets import (
+    calculate_daily_calorie_target,
+    calculate_macro_targets,
+    calorie_target_is_floored,
+)
 
 
 class User(UserMixin, db.Model):
@@ -63,6 +67,13 @@ class Profile(db.Model):
         if any(value is None for value in inputs):
             return None
         return calculate_daily_calorie_target(*inputs, weekly_loss=self.weekly_loss)
+
+    @property
+    def calorie_target_floored(self):
+        inputs = (self.age, self.sex, self.height_cm, self.weight_kg, self.activity_level, self.goal)
+        if any(value is None for value in inputs):
+            return False
+        return calorie_target_is_floored(*inputs, weekly_loss=self.weekly_loss)
 
     def _macro_targets(self):
         calories = self.daily_calorie_target
