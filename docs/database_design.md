@@ -1,6 +1,6 @@
 # Calorify — Database Design
 
-The schema described here is the release 1.4.0 schema. Production upgrades use the application initializer and verified SQLite backups.
+The schema described here is the release 1.5.0 schema, unchanged since 1.4.0. Production upgrades use the application initializer and verified SQLite backups.
 
 ## 1. Database Technology
 
@@ -135,13 +135,20 @@ Each meal stores a **snapshot** of its nutrition values. Historical records ther
 
 ## 7. Database Initialization
 
-`create_app()` does **not** modify tables automatically. Create or upgrade the configured database with:
+`create_app()` creates missing tables and applies the legacy profile upgrade
+automatically. Run the CLI command when you want to initialize or upgrade the
+configured database explicitly before starting a WSGI server:
 
 ```powershell
 python -m flask --app main init-db
 ```
 
 Initialization upgrades older profiles by adding the weekly loss input if needed and dropping the stored target columns. SQLite 3.35 or later is required to drop legacy columns. The test suite uses a separate temporary database for each test.
+
+For a repeatable local or staging dataset, run
+`python -m flask --app main seed-demo --password <password>`. The command
+creates one demo user, one profile, and four meals on each of the last seven
+calendar days. Add `--replace` when refreshing an existing demo account.
 
 ## 8. Scope
 

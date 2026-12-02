@@ -75,7 +75,7 @@ document.addEventListener("DOMContentLoaded", () => {
     /* ===== Water tracker (persists per day in this browser) ===== */
     const WATER_GOAL = 2750;
     const waterDate = new Date();
-    const localDate = [
+    const localDate = body.dataset.appDate || [
         waterDate.getFullYear(),
         String(waterDate.getMonth() + 1).padStart(2, "0"),
         String(waterDate.getDate()).padStart(2, "0")

@@ -11,7 +11,15 @@ from zipfile import ZIP_DEFLATED, ZipFile, ZipInfo
 
 
 ROOT = Path(__file__).resolve().parents[1]
-ROOT_FILES = {"main.py", "requirements.txt", "README.md", "CHANGELOG.md", ".env.example"}
+ROOT_FILES = {
+    "main.py",
+    "requirements.txt",
+    "README.md",
+    "CHANGELOG.md",
+    ".env.example",
+    "Dockerfile",
+    ".dockerignore",
+}
 SOURCE_SUFFIXES = {
     "app": {".py", ".html", ".css", ".js", ".svg", ".png", ".jpg", ".webp", ".ico"},
     "deployment": {".py", ".sh", ".conf", ".service", ".timer", ".example"},

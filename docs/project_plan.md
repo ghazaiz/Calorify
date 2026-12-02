@@ -1,6 +1,6 @@
 # Calorify project plan
 
-The completed increments below describe the current 1.4.0 application baseline.
+The completed increments below describe the current 1.5.0 application baseline.
 
 ## Development model
 
@@ -13,6 +13,7 @@ The completed increments below describe the current 1.4.0 application baseline.
 | 3 | Calorie Check, guest lookup and progress reports | Nutrition and Reports modules, provider fallback tests and dashboard |
 | 4 | Sentence search, label and recipe calculations, responsive UI | Calorie Check forms, portion tests and release notes |
 | 5 | Release automation, staged smoke tests and recovery | CI/CD workflow, versioned archives, deployment files and operations runbook |
+| 6 | Demo data seeding and container distribution | `seed-demo` CLI command with tests, Dockerfile and README hosting instructions |
 
 The table describes product increments. PR links, review decisions, CI run URLs and deployment timestamps are captured when a team member performs the actual activity.
 

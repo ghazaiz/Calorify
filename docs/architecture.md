@@ -1,6 +1,6 @@
 # Calorify — System Architecture
 
-This architecture document describes release **1.4.0** and its current Flask, SQLite, Jinja, and static asset layout.
+This architecture document describes release **1.5.0** and its current Flask, SQLite, Jinja, and static asset layout.
 
 ## 1. Overview
 

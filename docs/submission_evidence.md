@@ -1,6 +1,6 @@
 # Calorify course submission evidence
 
-Evidence references the current 1.4.0 release workflow, including CI, staging verification, and protected production deployment.
+Evidence references the current 1.5.0 release workflow, including CI, staging verification, and protected production deployment.
 
 The TaskFlow document provides an example project format. The Calorify distribution plan supplies the operating choices for this project. `Calorify_CICD_Class_Activity.docx` and `Calorify_SCM_Assignment_3.docx` contain the same CI/CD activity.
 

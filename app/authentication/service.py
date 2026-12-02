@@ -20,6 +20,7 @@ def verify_password(password, password_hash):
 
 
 def register_user(username, email, password):
+    email = email.strip().lower()
     existing_user = User.query.filter_by(email=email).first()
 
     if existing_user:
@@ -49,6 +50,7 @@ def register_user(username, email, password):
 
 
 def login_user(email, password):
+    email = email.strip().lower()
     user = User.query.filter_by(email=email).first()
 
     if user and verify_password(password, user.password_hash):

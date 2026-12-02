@@ -29,7 +29,7 @@
     {% block head %}{% endblock %}
 </head>
 
-<body class="{% block body_class %}{% endblock %}" data-icon-sprite="{{ url_for('static', filename='icons.svg', v=app_version) }}">
+<body class="{% block body_class %}{% endblock %}" data-icon-sprite="{{ url_for('static', filename='icons.svg', v=app_version) }}" data-app-date="{{ today_iso|default('') }}">
     <a class="skip-link" href="#main-content">Skip to content</a>
 
     {% block navigation %}

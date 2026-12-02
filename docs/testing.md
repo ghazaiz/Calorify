@@ -19,6 +19,10 @@ uses provider response fixtures and tests registration, login, profiles,
 food matching, nutrient parsing, portions, fallback failures, meal logging,
 and daily and weekly totals after a meal is added, modified, or deleted.
 
+The demo dataset can be smoke-tested manually with
+`python -m flask --app main seed-demo --password <password>` followed by the
+`/reports/weekly` page. Refresh an existing demo account with `--replace`.
+
 ## Test levels and release evidence
 
 | Level | Calorify example |
