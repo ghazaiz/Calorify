@@ -1,0 +1,9 @@
+.venv/
+__pycache__/
+*.pyc
+.pytest_tmp/
+.pytest_cache/
+.git/
+.env
+calorify.db
+*-sample-backup.db

@@ -13,8 +13,50 @@ python main.py
 ```
 
 For a Flask CLI or WSGI deployment, run `python -m flask --app main init-db`
-before starting the app. This also upgrades existing databases for reports and profile settings. Set a persistent random `SECRET_KEY` shared by every production
-worker. Optional nutrition credentials are listed in `.env.example`.
+to initialize or upgrade the configured database explicitly. The application
+factory also performs this initialization when it starts. Set a persistent
+random `SECRET_KEY` shared by every production worker. Optional nutrition
+credentials are listed in `.env.example`.
+
+### Demo account and weekly sample data
+
+Create a local or staging demo account with a profile and seven days of meals:
+
+```sh
+python -m flask --app main seed-demo --password "choose-a-password"
+```
+
+The password must contain at least eight characters. The command creates
+`demo@example.invalid` with the username `demo`, a completed profile, and four
+sample meals on each of the last seven calendar days. An existing demo account
+requires `--replace` before its profile and meals are refreshed.
+
+The sample account is intended for demonstrations and staging smoke checks.
+Each real user should register a separate account so meals and reports remain
+private to that user.
+
+### Make the app reachable from other devices
+
+The application must run on a reachable server or host. The included Docker
+image starts Gunicorn on all container interfaces, and a named volume keeps
+the SQLite file across container restarts:
+
+```sh
+docker build -t calorify .
+docker volume create calorify-data
+docker run -d --name calorify -p 5000:5000 \
+  -v calorify-data:/data \
+  -e APP_ENV=production \
+  -e SECRET_KEY="use-a-long-random-value" \
+  -e DATABASE_URL="sqlite:////data/calorify.db" \
+  calorify
+```
+
+Open the host's port 5000 through its firewall or reverse proxy and share its
+HTTPS URL. Every visitor can then register on their own device. Their account,
+profile, and meals are written to the database configured by `DATABASE_URL` on
+the server. A laptop running the development server stores data on that laptop
+and is reachable only while the server is running and the network allows it.
 
 ### Nutrition lookup
 
