@@ -6,6 +6,14 @@ This project uses semantic versioning: `MAJOR.MINOR.PATCH`.
 - **Minor**: Backward-compatible features.
 - **Patch**: Bug fixes, security fixes, and small corrections.
 
+## 1.5.0 - Demo and Distribution
+
+- Add the `seed-demo` CLI command that creates a demo account with a completed profile and four sample meals on each of the last seven days.
+- Ship a Docker image so the application can run on any container host; the release archive now includes the Dockerfile.
+- Treat account emails as case-insensitive during registration and login.
+- Use the application's configured timezone date for the dashboard water tracker instead of the browser date.
+- Consolidate the delivery and operations runbook into `docs/operations.md`.
+
 ## 1.4.1 - Stability and UI Fixes
 
 - Restore the dashboard sidebar and guest nutrition page templates.

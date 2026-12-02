@@ -1,4 +1,4 @@
-﻿# Calorify delivery and operations
+# Calorify delivery and operations
 
 ## Strategy at a glance
 
@@ -6,7 +6,7 @@
 | --- | --- |
 | Project model | Agile, incremental development |
 | SCM | Feature branches into `Development`, then reviewed promotion to `main` |
-| Distribution | GitHub source repository and versioned ZIP releases with SHA-256 checksums |
+| Distribution | GitHub source repository, versioned ZIP releases with SHA-256 checksums, and a Docker image for container hosts |
 | CI | GitHub Actions on branch pushes and pull requests to `Development` and `main` |
 | Delivery | Deploy and smoke-test the exact ZIP in an isolated GitHub-hosted staging job |
 | Production | Approval-gated rolling deployment on one Linux host with two Gunicorn slots behind Nginx |
@@ -30,6 +30,14 @@ python deployment/release.py unpack dist/calorify-<version>-<commit>.zip /tmp/ca
 ```
 
 A preview built with uncommitted changes records `dirty: true`. The deployment tool requires a clean release artifact. SHA-256 verifies archive integrity. Obtain both files from the same trusted GitHub workflow or release.
+
+The release archive also includes the `Dockerfile` and `.dockerignore`, so an
+operator can build and run the same version as a container instead of the
+Gunicorn slots. The README's "Make the app reachable from other devices"
+section shows the build and run commands, including the named volume that
+keeps the SQLite database across container restarts. The rolling deployment,
+monitoring, and backup procedures below apply to the primary Linux host
+installation.
 
 ## Hosting and approval setup
 

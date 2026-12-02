@@ -104,6 +104,8 @@ def test_lookup_logged_meal_updates_dashboard_and_week_after_edit_and_delete(mon
     assert b"Rice, cooked" in dashboard.data
     assert b'data-meal-modal' in dashboard.data
     assert b'data-meal-form' in dashboard.data
+    from app.core.time import today_local
+    assert f'data-app-date="{today_local().isoformat()}"'.encode() in dashboard.data
 
     updated = {
         **payload, "quantity": 1,

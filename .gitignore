@@ -18,6 +18,7 @@ env/
 .vscode/
 
 # Testing and coverage
+.pytest/
 .pytest_cache/
 .pytest_tmp*/
 .coverage

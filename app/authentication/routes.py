@@ -87,7 +87,7 @@ def register():
             error="All fields are required"
         )
 
-    email = email.strip()
+    email = email.strip().lower()
     username = username.strip()
 
     if len(username) > 100 or len(email) > 120:

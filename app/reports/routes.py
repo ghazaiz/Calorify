@@ -222,6 +222,7 @@ def dashboard():
         today=today,
         bmi=get_bmi_summary(profile),
         today_display=f"{today_date:%A}, {today_date.day} {today_date:%B}",
+        today_iso=today_date.isoformat(),
         calorie_goal=calorie_goal,
         protein_goal=protein_goal,
         carbohydrates_goal=carbohydrates_goal,
